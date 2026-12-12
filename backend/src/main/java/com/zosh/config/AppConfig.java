@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -18,18 +19,17 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 @Configuration
 @EnableWebSecurity
 public class AppConfig {
 
-    // NEW: inject the JwtConstant bean
-    private final JwtConstant jwtConstant;
+	private final JwtTokenValidator jwtTokenValidator; // Spring injects this now
 
-    // NEW: constructor injection
-    public AppConfig(JwtConstant jwtConstant) {
-        this.jwtConstant = jwtConstant;
-    }
+	public AppConfig(JwtTokenValidator jwtTokenValidator) {
+		this.jwtTokenValidator = jwtTokenValidator;
+	}
 
 	// Reads the property above; splits into a List<String>
 	@Value("${app.cors.allowed-origins}")
@@ -47,7 +47,7 @@ public class AppConfig {
 						.requestMatchers("/api/**").authenticated()
 						.anyRequest().permitAll()
 				)
-				.addFilterBefore(new JwtTokenValidator(jwtConstant), BasicAuthenticationFilter.class)
+				.addFilterBefore(jwtTokenValidator, BasicAuthenticationFilter.class)
 				.csrf(csrf -> csrf
 						.ignoringRequestMatchers("/h2-console/**")      // ✅ Fix 2: Disable CSRF for H2
 						.disable()
@@ -60,6 +60,14 @@ public class AppConfig {
 				.cors(cors -> cors.configurationSource(corsConfigurationSource()));
 
 		return http.build();
+	}
+
+	// temporary: prints every registered URL and HTTP method to console when the app starts.
+	@Bean
+	public CommandLineRunner logEndpoints(RequestMappingHandlerMapping mapping) {
+		return args -> mapping.getHandlerMethods().forEach((info, method) ->
+				System.out.println(info.getMethodsCondition() + " " + info.getPathPatternsCondition())
+		);
 	}
 
 	private CorsConfigurationSource corsConfigurationSource() {

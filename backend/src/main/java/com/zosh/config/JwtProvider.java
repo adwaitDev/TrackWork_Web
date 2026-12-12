@@ -1,5 +1,6 @@
 package com.zosh.config;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
@@ -7,6 +8,7 @@ import java.util.Set;
 
 import javax.crypto.SecretKey;
 
+import lombok.Getter;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -15,12 +17,15 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Component;
 
+@Getter
 @Component
 public class JwtProvider {
-	private final SecretKey key;
+    // exposed so JwtTokenValidator can reuse the same key
+    private final SecretKey key;
 
 	public JwtProvider(JwtConstant jwtConstant){
-		this.key=Keys.hmacShaKeyFor(jwtConstant.getSecretKey().getBytes());
+		// Overcome incompatibility - Calling .getBytes() without arguments uses the operating system's default charset
+		this.key=Keys.hmacShaKeyFor(jwtConstant.getSecretKey().getBytes(StandardCharsets.UTF_8));
 	}
 	
 	public String generateToken(Authentication auth) {
@@ -40,10 +45,13 @@ public class JwtProvider {
 		return jwt;
 		
 	}
-	
-	public String getEmailFromJwtToken(String jwt) {
-		
-		jwt=jwt.substring(7);
+
+    public String getEmailFromJwtToken(String jwt) {
+
+		if(jwt != null && jwt.startsWith("Bearer ")){
+			jwt = jwt.substring(7);
+		}
+
 		Claims claims= Jwts.parserBuilder().setSigningKey(key).build()
 				.parseClaimsJws(jwt).getBody();
 		String email=String.valueOf(claims.get("email"));

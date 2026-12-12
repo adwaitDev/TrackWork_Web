@@ -4,7 +4,8 @@ backend/target/
 !backend/.mvn/wrapper/maven-wrapper.jar
 !backend/**/src/main/**/target/
 !backend/**/src/test/**/target/
-backend/.env
+backend/.env.dev
+backend/.env.prod
 
 ### STS ###
 backend/.apt_generated
