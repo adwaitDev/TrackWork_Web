@@ -11,12 +11,18 @@ const api = axios.create({
 });
 
 // Attach the current token to every outgoing request
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('jwt');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('jwt');
+    // Only attach the Authorization header when a valid token actually exists in localStorage
+    if (token && token !== 'null' && token !== 'undefined'){
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  }, 
+  (error) => {
+    console.error("Request setup failed:", error);
+    return Promise.reject(error); // Still pass the error along!
+  });
 
 export default api;
