@@ -12,7 +12,7 @@ import java.time.LocalDate;
 @Data
 public class Subscription {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private LocalDate subscriptionStartDate;
